@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>辛い時に押すボタン</title>
+<meta name="description" content="辛い時に押すボタン。押すたび、よしよししてくれます。">
+<meta name="theme-color" content="#f6b8a0">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    --peach:#f6b8a0; --peach-deep:#e88f73; --peach-edge:#d97757;
+    --cream:#fff7ef; --ink:#6b4a3f; --soft:#a97c6d;
+    font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;
+    color:var(--ink);
+    background:linear-gradient(180deg,#fdf1e7,#fdeedd);
+    min-height:100dvh;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:28px 18px 20px;text-align:center;
+    -webkit-tap-highlight-color:transparent;
+  }
+  @media (prefers-color-scheme:dark){
+    body{
+      --peach:#c97e63; --peach-deep:#b06a52; --peach-edge:#8f5240;
+      --cream:#3a2b26; --ink:#f3ddd2; --soft:#c9a294;
+      background:linear-gradient(180deg,#33261f,#2b201b);
+    }
+  }
+  h1{font-size:22px;font-weight:700;letter-spacing:.08em;margin:0 0 6px}
+  .sub{font-size:14px;color:var(--soft);margin:0 0 26px}
+  .btn{
+    width:min(64vw,240px);height:min(64vw,240px);border-radius:50%;border:none;cursor:pointer;
+    background:radial-gradient(circle at 35% 30%, #ffd9c4, var(--peach) 55%, var(--peach-deep));
+    box-shadow:0 12px 0 var(--peach-edge), 0 20px 32px rgba(180,110,80,.35),
+      inset 0 -10px 18px rgba(160,90,60,.25), inset 0 10px 16px rgba(255,255,255,.55);
+    color:#fff8f2;font-family:inherit;font-size:36px;font-weight:700;letter-spacing:.14em;
+    position:relative;transition:transform .12s ease, box-shadow .12s ease;
+    touch-action:manipulation;user-select:none;-webkit-user-select:none;
+  }
+  .btn::after{
+    content:"";position:absolute;inset:16px;border-radius:50%;
+    border:2px dashed rgba(255,248,242,.65);pointer-events:none;
+  }
+  .btn:active{
+    transform:translateY(9px);
+    box-shadow:0 3px 0 var(--peach-edge), 0 10px 18px rgba(180,110,80,.3),
+      inset 0 -5px 12px rgba(160,90,60,.3), inset 0 8px 14px rgba(255,255,255,.45);
+  }
+  .paw{display:block;margin:0 auto 4px;opacity:.92}
+  .msg{
+    min-height:78px;display:flex;align-items:center;justify-content:center;
+    font-size:21px;line-height:1.55;font-weight:600;padding:18px 8px 6px;max-width:520px;
+  }
+  .msg.pop{animation:pop .35s ease}
+  @keyframes pop{0%{transform:scale(.96);opacity:.4}100%{transform:scale(1);opacity:1}}
+  .row{display:flex;gap:14px;justify-content:center;align-items:center;margin-top:12px;flex-wrap:wrap}
+  .count{font-size:13.5px;color:var(--soft)}
+  .rest{
+    font-family:inherit;font-size:14.5px;font-weight:600;color:var(--ink);
+    background:var(--cream);border:1.5px solid var(--peach);border-radius:999px;
+    padding:9px 18px;cursor:pointer;touch-action:manipulation;
+  }
+  .rest:active{transform:translateY(1px)}
+  .rest:disabled{opacity:.55;cursor:default}
+  .ver{margin-top:26px;font-size:11px;color:var(--soft);opacity:.7}
+</style>
+</head>
+<body>
+  <h1>辛い時に押すボタン</h1>
+  <p class="sub">つらくなったら、ぎゅっと押してね</p>
+  <button class="btn" id="mainBtn" type="button" aria-label="辛い時に押すボタン">
+    <svg class="paw" width="54" height="49" viewBox="0 0 44 40" fill="rgba(255,248,242,.95)" aria-hidden="true">
+      <ellipse cx="22" cy="27" rx="10" ry="8"/>
+      <ellipse cx="7" cy="18" rx="4.4" ry="6" transform="rotate(-18 7 18)"/>
+      <ellipse cx="15.5" cy="10" rx="4.6" ry="6.4" transform="rotate(-6 15.5 10)"/>
+      <ellipse cx="28.5" cy="10" rx="4.6" ry="6.4" transform="rotate(6 28.5 10)"/>
+      <ellipse cx="37" cy="18" rx="4.4" ry="6" transform="rotate(18 37 18)"/>
+    </svg>
+    つらい
+  </button>
+  <div class="msg" id="msg">つらくなったら、ここを押してね。</div>
+  <div class="row">
+    <span class="count" id="count"></span>
+    <button class="rest" id="restBtn" type="button">1分だけ目を閉じる</button>
+  </div>
+  <div class="ver">ver1</div>
+<script>
+(function(){
+  var phrases=[
+    "よく頑張ったね。よしよし。",
+    "この努力はお天道様が見てるよ。",
+    "少しだけ休もうよ。",
+    "今日はもう、十分やったよ。",
+    "泣いてもいいよ。誰も怒らないよ。",
+    "深呼吸、ひとつだけ。",
+    "肩の力、抜いてごらん。",
+    "温かいもの、飲もうか。",
+    "明日の自分に、少しだけ預けよう。",
+    "できない日があっても、大丈夫。",
+    "ここまで来たこと、ちゃんと見てるよ。",
+    "無理に元気にならなくていいよ。",
+    "座って、背中を預けて。",
+    "小さくても、進んでるよ。",
+    "休むのも、頑張るうちのひとつだよ。",
+    "今は、ただ息をしてれば合格。",
+    "誰かと比べなくていいよ。",
+    "よしよし。もう一回、よしよし。",
+    "つらいって言えたの、えらいよ。",
+    "今日の分は、もう終わりにしよう。",
+    "目を閉じて、10秒だけ。",
+    "大丈夫、味方はここにいるよ。",
+    "頑張りすぎのサインかも。少し緩めよう。",
+    "そのままのあなたで、十分だよ。",
+    "雨の日みたいな日もあるよ。止むまで待とう。"
+  ];
+  var milestones={
+    5:"5回も押してくれたね。今日はもう、自分を甘やかす日にしよう。",
+    10:"10回目。よしよし、よしよし、よしよし。",
+    20:"20回。ここまで耐えたの、本当にえらいよ。"
+  };
+  var KEY="tsurai-button-v1";
+  function today(){
+    var d=new Date();
+    return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+  }
+  var state={date:today(),count:0,last:-1,msg:"つらくなったら、ここを押してね。"};
+  try{
+    var raw=localStorage.getItem(KEY);
+    if(raw){
+      var saved=JSON.parse(raw);
+      if(saved && saved.date===today()) state=saved;
+    }
+  }catch(e){}
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify(state)); }catch(e){} }
+
+  var msgEl=document.getElementById("msg");
+  var countEl=document.getElementById("count");
+  var mainBtn=document.getElementById("mainBtn");
+  var restBtn=document.getElementById("restBtn");
+  var timer=null;
+
+  function render(pop){
+    msgEl.textContent=state.msg;
+    countEl.textContent="今日 "+state.count+"回 よしよし";
+    if(pop){
+      msgEl.classList.remove("pop");
+      void msgEl.offsetWidth;
+      msgEl.classList.add("pop");
+    }
+  }
+
+  mainBtn.addEventListener("click",function(){
+    if(timer){ clearInterval(timer); timer=null; restBtn.disabled=false; restBtn.textContent="1分だけ目を閉じる"; }
+    state.count+=1;
+    if(milestones[state.count]){
+      state.msg=milestones[state.count];
+    }else if(state.count===1){
+      state.last=0;
+      state.msg=phrases[0];
+    }else{
+      var i;
+      do{ i=Math.floor(Math.random()*phrases.length); }while(i===state.last);
+      state.last=i;
+      state.msg=phrases[i];
+    }
+    if(navigator.vibrate) navigator.vibrate(15);
+    save(); render(true);
+  });
+
+  restBtn.addEventListener("click",function(){
+    var left=60;
+    restBtn.disabled=true;
+    state.msg="目を閉じて、ゆっくり息をしてね。あと "+left+" 秒。";
+    save(); render(true);
+    timer=setInterval(function(){
+      left-=1;
+      if(left<=0){
+        clearInterval(timer); timer=null;
+        restBtn.disabled=false;
+        restBtn.textContent="1分だけ目を閉じる";
+        state.msg="おかえり。少しは緩んだかな。";
+        if(navigator.vibrate) navigator.vibrate([30,60,30]);
+        save(); render(true);
+      }else{
+        msgEl.textContent="目を閉じて、ゆっくり息をしてね。あと "+left+" 秒。";
+      }
+    },1000);
+  });
+
+  render(false);
+
+  if("serviceWorker" in navigator){
+    window.addEventListener("load",function(){
+      navigator.serviceWorker.register("sw.js").catch(function(){});
+    });
+  }
+})();
+</script>
+</body>
+</html>
